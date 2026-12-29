@@ -90,6 +90,7 @@ QC3 <- qc.metrics %>%
 QCs <- (QC1|QC2|QC3)+plot_annotation(tag_levels = "A")
 ggsave("QCs_young.pdf", plot = QCs, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 5)
 
+pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 8000) 
 
 #data normalization
 pbmc <- NormalizeData(pbmc, normalization.method = "LogNormalize", scale.factor = 10000)
