@@ -55,6 +55,7 @@ wrap_plots(plots, ncol = 2)
 
 #add collumn for mitochondrial percentage
 pbmc[["percent.mt"]] <- PercentageFeatureSet(pbmc, pattern = "^MT-")
+VlnPlot(pbmc, features = c("percent.mt"), ncol = 2, pt.size=0.1)
 #check for ribosomal genes
 grep("^RP[LS]",rownames(pbmc),value = TRUE)
 #add collumn for ribosonal percentage
