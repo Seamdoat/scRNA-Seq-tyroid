@@ -11,7 +11,7 @@ library(celldex)
 library(scrapper)
 
 #loading the data 
-sample_id <- "Young_1"
+sample_id <- "Old_3"
 sample_dir <- file.path("samples", sample_id)
 
 pbmc.data <- Read10X(data.dir = sample_dir)
@@ -42,24 +42,32 @@ colnames(pbmc)[1:5]
 head(pbmc@meta.data, 7)
 VlnPlot(pbmc, features = c("nFeature_RNA", "nCount_RNA"), ncol = 2, pt.size=0.1)
 FeatureScatter(pbmc, feature1 = "nCount_RNA", feature2 = "nFeature_RNA", pt.size = 1)
-plots <- VlnPlot(pbmc,features = c("nFeature_RNA", "nCount_RNA"),pt.size = 0.1,combine = FALSE)
-plots[[1]] <- plots[[1]] +
-  labs(title = "RNA features", x = NULL) +
-  scale_x_discrete(labels = c("Thy04" = "young"))
-
-plots[[2]] <- plots[[2]] +
-  labs(title = "RNA counts", x = NULL) +
-  scale_x_discrete(labels = c("Thy04" = "young"))
-
-wrap_plots(plots, ncol = 2)
 
 #add collumn for mitochondrial percentage
 pbmc[["percent.mt"]] <- PercentageFeatureSet(pbmc, pattern = "^MT-")
-VlnPlot(pbmc, features = c("percent.mt"), ncol = 2, pt.size=0.1)
 #check for ribosomal genes
 grep("^RP[LS]",rownames(pbmc),value = TRUE)
 #add collumn for ribosonal percentage
 pbmc[["percent.ribo"]] <- PercentageFeatureSet(pbmc, pattern = "^RP[LS]")
+
+#graphically show features for analysing data
+plots <- VlnPlot(pbmc,features = c("nFeature_RNA", "nCount_RNA","percent.mt"),pt.size = 0.1,combine = FALSE)
+plots[[1]] <- plots[[1]] +
+  labs(title = "RNA features", x = NULL) +
+  scale_x_discrete(labels = c("Thy04" = "young"))+
+  NoLegend()
+plots[[2]] <- plots[[2]] +
+  labs(title = "RNA counts", x = NULL) +
+  scale_x_discrete(labels = c("Thy04" = "young"))+
+  NoLegend()
+plots[[3]] <- plots[[3]] +
+  labs(title = "Percentage mitochondrial", x = NULL) +
+  scale_x_discrete(labels = c("Thy04" = "young"))+
+  NoLegend()
+
+f_c <- wrap_plots(plots, ncol = 3)
+ggsave("features-counts.png", plot = f_c, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 6, dpi = 600)
+
 
 as_tibble(
   pbmc[[]], # Metadata extraction
@@ -89,9 +97,9 @@ QC3 <- qc.metrics %>%
   ggplot(aes(percent.mt)) + 
   geom_histogram(binwidth = 0.5, fill="yellow", colour="black")
 QCs <- (QC1|QC2|QC3)+plot_annotation(tag_levels = "A")
-ggsave("QCs_young.pdf", plot = QCs, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 5)
+ggsave("QCs_young.png", plot = QCs, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 5)
 
-pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 8000) 
+#pbmc <- subset(pbmc, subset = nFeature_RNA > 200 & nFeature_RNA < 8000 & percent.mt <20)
 
 #data normalization
 pbmc <- NormalizeData(pbmc, normalization.method = "LogNormalize", scale.factor = 10000)
@@ -113,6 +121,8 @@ top10
 plot1 <- VariableFeaturePlot(pbmc)
 plot2 <- LabelPoints(plot = plot1, points = top10, repel = TRUE)
 plot2
+ggsave("varience-mean_young.png", plot = plot2, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 5)
+
 
 #scale data and store
 all.genes <- rownames(pbmc)
@@ -143,7 +153,7 @@ final_plot <- wrap_plots(
 ) + plot_annotation(tag_levels = "A") &
   theme(plot.tag = element_text(size = 14, face = "bold"))
 final_plot
-ggsave("PCs.pdf", plot = final_plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("PCs_young.png", plot = final_plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #UMAP (Uniform Manifold Approximation and Projection) non-linear dimensional reduction. top 20 dimensions used based on previous visualisation
 pbmc <- RunUMAP(pbmc, dims = 1:20, reduction = "pca", slot = "data", 
@@ -167,10 +177,10 @@ plot1 <- DimPlot(pbmc, reduction = "tsne", pt.size = 1) + NoLegend()
 combi <- wrap_plots(
   A = wrap_elements(full = plot),
   B = plot1,
-  design = "A\nB"
+  design = "AB"
 ) + plot_annotation(tag_levels = "A") &
-  theme(plot.tag = element_text(size = 14, face = "bold"))
-ggsave("UMAPplot.pdf", plot = combi, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+  theme(plot.tag = element_text(size = 14, face = "bold"), element_point(colour = 'red' ) )
+ggsave("UMAPplot_young.png", plot = combi, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #other combinations of n.neighbours and n.components
 pbmc <- RunUMAP(pbmc, dims = 1:20, reduction = "pca", slot = "data", 
@@ -214,7 +224,7 @@ plots <- wrap_plots(
 ) + plot_annotation(tag_levels = "A") &
   theme(plot.tag = element_text(size = 14, face = "bold"))
 plots
-ggsave("UMAPplots_young.pdf", plot = plots, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("UMAPplots_young.png", plot = plots, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 6)
 
 #testing tSNE perplexities
 RunTSNE(
@@ -266,7 +276,7 @@ plots <- wrap_plots(
 ) + plot_annotation(tag_levels = "A") &
   theme(plot.tag = element_text(size = 14, face = "bold"))
 plots
-ggsave("tSNEplots_young.pdf", plot = plots, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("tSNEplots_young.png", plot = plots, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #finding the neighbours to label clusters
 pbmc <- FindNeighbors(pbmc, reduction = "pca", dims = 1:20, k.param = 20)
@@ -298,10 +308,10 @@ plot19 <- DimPlot(pbmc, reduction="pca", dims=c(5,6), label=TRUE) + ggtitle("PC5
 plot20 <- DimPlot(pbmc, reduction="pca", dims=c(5,7), label=TRUE) + ggtitle("PC5 vs PC7 with Clusters")+ NoLegend() + theme(axis.text.y = element_text(size = 5),axis.text.x = element_text(size = 8), axis.title.x = element_text(size = 5), axis.title.y = element_text(size = 5), title = element_text(size = 5))
 plot21 <- DimPlot(pbmc, reduction="pca", dims=c(6,7), label=TRUE) + ggtitle("PC6 vs PC7 with Clusters")+ NoLegend() + theme(axis.text.y = element_text(size = 5),axis.text.x = element_text(size = 8), axis.title.x = element_text(size = 5), axis.title.y = element_text(size = 5), title = element_text(size = 5))
 clusters <- (plot1|plot2|plot3|plot4)/(plot5|plot6|plot7|plot8)/(plot9|plot10|plot11|plot12)/(plot13|plot14|plot15|plot16)/(plot17|plot18|plot19|plot20|plot21)
-ggsave("UMAPclusters_young.pdf", plot = clusters, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("UMAPclusters_young.png", plot = clusters, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 plot<- DimPlot(pbmc, reduction="tsne", pt.size = 1, label = TRUE, label.size = 7)+NoLegend()|DimPlot(pbmc, reduction="umap", pt.size = 1, label = TRUE, label.size = 7)+NoLegend()
-ggsave("labelledtSNEandUMAP_young.pdf", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("labelledtSNEandUMAP_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #visualize properties of the clusters. TG used as example thyroid gene
 cRNA <- VlnPlot(pbmc,features="nCount_RNA",alpha=0.1)+NoLegend()+theme(axis.text.y = element_text(size = 5),axis.text.x = element_text(size = 8), axis.title.x = element_text(size = 5), axis.title.y = element_text(size = 5), title = element_text(size = 5))
@@ -315,10 +325,10 @@ clusprop <- wrap_plots(
   C = wrap_elements(full = mtRNA),
   D = TGRNA,
   design = "AB\nCD",
-  heights = c(1,2)
+  heights = c(1,1.5)
 ) + plot_annotation(tag_levels = "A") &
   theme(plot.tag = element_text(size = 14, face = "bold"))
-ggsave("clusterproperties_young.pdf", plot = clusprop, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("clusterproperties_young.png", plot = clusprop, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 10)
 
 #find markers to label clusters by
 FindMarkers(pbmc, slot = "data", ident.1 = 0, min.pct = 0.25, test.use = "wilcox")
@@ -338,27 +348,32 @@ pbmc.markers %>%
   slice_head(n = 3) %>%
   ungroup() %>%
   print(n = 51)
+headmarkers <-pbmc
 write_csv(pbmc.markers, "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young/pbmcmarker.csv")
 
 #visualise marker genes for clusters
-plot<-VlnPlot(pbmc, features = c("PAX8", "GPRC5A","MAFF","FLT1","RGS5", "PTPRC","THBD","IFI27","CD24","TYROBP","DCN","NKG7","CCL21", "ACKR1","SEMA3G","FCN1"))
-ggsave("markervln_young.pdf", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
-plot<-FeaturePlot(pbmc, features = c("PAX8", "GPRC5A","MAFF","FLT1","RGS5", "PTPRC","THBD","IFI27","CD24","TYROBP","DCN","NKG7","CCL21", "ACKR1","SEMA3G","FCN1"))
-ggsave("markerfeature_young.pdf", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+plot<-VlnPlot(pbmc, features = c("PAX8", "GPRC5A","MAFF","FLT1","RGS5", "PTPRC","THBD","IFI27","CD24","TYROBP","DCN","NKG7","CCL21", "ACKR1","SEMA3G","FCN1"))+ plot_annotation(tag_levels = "A")
+ggsave("markervln_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+plot<-VlnPlot(pbmc, features = c("PAX8", "B2M","HLA-DRA","HLA-A","DNAJB1", "TG","TRIB1","CD55"))+ plot_annotation(tag_levels = "A")
+ggsave("ptcvln_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+plot<-FeaturePlot(pbmc, features = c("PAX8", "GPRC5A","MAFF","FLT1","RGS5", "PTPRC","THBD","IFI27","CD24","TYROBP","DCN","NKG7","CCL21", "ACKR1","SEMA3G","FCN1"))+ plot_annotation(tag_levels = "A")
+ggsave("markerfeature_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+plot<-FeaturePlot(pbmc, features = c("PAX8", "B2M","HLA-DRA","HLA-A","DNAJB1", "TG","TRIB1","CD55"))+ plot_annotation(tag_levels = "A")
+ggsave("ptcfeature_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 pbmc.markers %>%
   group_by(cluster) %>%
   dplyr::filter(avg_log2FC > 1) %>%
   slice_head(n = 10) %>%
   ungroup() -> top10
 plot<-DoHeatmap(pbmc, features = top10$gene) + NoLegend()
-ggsave("markerheatmap_young.pdf", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("markerheatmap_young.png", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #manually labelled UMAP
 new.cluster.ids <- c("Thyroid glandular","epithelial (1)","epithelial (2)","adipocytes (1)","vascular endothelial (1)","fibroblasts (1)","monocytes (1)","vascular endothelial (2)","adipocytes (2)","epithelial (3)","monocytes (2)","fibroblasts (2)","NK cells","lymphatic endothelial cells","vascular endothelial (3)","vascular endothelial (4)","monocytes (3)")
 names(new.cluster.ids) <- levels(pbmc)
 pbmc <- RenameIdents(pbmc, new.cluster.ids)
 plot_umap_manual <- DimPlot(pbmc, reduction = "umap", label = TRUE, pt.size = 0.5) + NoLegend()
-ggsave("manualUMAP_young.pdf", plot = plot_umap_manual, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
+ggsave("manualUMAP_young.png", plot = plot_umap_manual, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 12)
 
 #automatically labelled UMAP
 ref <- BlueprintEncodeData()
@@ -382,5 +397,5 @@ plot_umap_SingleR_BlueprintEncodeData_label_main_ggplot2 <- DimPlot(pbmc_with_an
 
 #generate plot containing both UMAPs
 plot_umap_SingleR_BlueprintEncodeData_label_main_ggplot2
-plot <- plot_umap_manual + plot_umap_SingleR_BlueprintEncodeData_label_main
-ggsave("labelledUMAPs_young.pdf", plot = plot, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 10, height = 8)
+plotb <- plot_umap_manual + plot_umap_SingleR_BlueprintEncodeData_label_main
+ggsave("labelledUMAPs_young.png", plot = plotb, path = "C:/Users/amymi/OneDrive - University of Bath/Documents/capstone/Young", width = 13, height = 8)
