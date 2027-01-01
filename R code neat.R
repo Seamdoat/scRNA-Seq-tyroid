@@ -142,7 +142,7 @@ plot2 <- DimPlot(pbmc, dims=c(1,2), reduction = "pca") + NoLegend()
 #visualise in a heat map effects of different variables
 plot3 <- DimHeatmap(pbmc, dims = 1:6, reduction = "pca", fast = FALSE) & theme(axis.text.y = element_text(size = 5))
 #visualise how many PCs are likely to be needed to represent data
-plot4 <- ElbowPlot(pbmc, ndims = 200, reduction = "pca")
+plot4 <- ElbowPlot(pbmc, ndims = 20, reduction = "pca")
 final_plot <- wrap_plots(
   A = wrap_elements(full = plot1),
   B = plot2,
